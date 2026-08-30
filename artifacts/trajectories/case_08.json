@@ -1,0 +1,119 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "The new router module is not included in app startup",
+        "tags": [
+          "router_missing",
+          "startup"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "OpenAPI output does not list the route",
+        "tags": [
+          "openapi_missing"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Other routes in the deployment work",
+        "tags": [
+          "deployment_healthy"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "router_registration",
+        "label": "Router was not registered",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect app.include_router calls"
+        ],
+        "remediation": "Register the router and add a route-presence test.",
+        "rollback": "Revert router registration."
+      },
+      {
+        "cause": "failed_deployment",
+        "label": "Deployment failed",
+        "score": -3,
+        "support": [],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect rollout status"
+        ],
+        "remediation": "Redeploy.",
+        "rollback": "Rollback deployment."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "router_registration",
+        "label": "Router was not registered",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect app.include_router calls"
+        ],
+        "remediation": "Register the router and add a route-presence test.",
+        "rollback": "Revert router registration."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "router_registration"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

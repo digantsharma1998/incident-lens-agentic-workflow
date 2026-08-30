@@ -1,0 +1,120 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Browser sends priority as the string high",
+        "tags": [
+          "string_payload",
+          "schema"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "API schema expects an integer priority",
+        "tags": [
+          "integer_expected",
+          "schema"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Existing payloads without priority still succeed",
+        "tags": [
+          "legacy_ok"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "schema_mismatch",
+        "label": "Frontend/backend schema mismatch",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Compare generated TypeScript type with OpenAPI schema"
+        ],
+        "remediation": "Align the field type and add contract tests.",
+        "rollback": "Remove the new field behind its feature flag."
+      },
+      {
+        "cause": "auth_expired",
+        "label": "Expired authentication token",
+        "score": -3,
+        "support": [],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect auth response"
+        ],
+        "remediation": "Refresh token.",
+        "rollback": "Revert auth change."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "schema_mismatch",
+        "label": "Frontend/backend schema mismatch",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Compare generated TypeScript type with OpenAPI schema"
+        ],
+        "remediation": "Align the field type and add contract tests.",
+        "rollback": "Remove the new field behind its feature flag."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "schema_mismatch"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

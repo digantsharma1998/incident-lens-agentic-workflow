@@ -1,0 +1,120 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Query plan performs a sequential scan on status and created_at",
+        "tags": [
+          "sequential_scan",
+          "filter"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "Unfiltered endpoint remains under 80ms",
+        "tags": [
+          "unfiltered_fast"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Latency grows with table size",
+        "tags": [
+          "size_scaling",
+          "database"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "missing_index",
+        "label": "Missing composite database index",
+        "score": 4,
+        "support": [
+          "E1",
+          "E3"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Run EXPLAIN ANALYZE with production-like cardinality"
+        ],
+        "remediation": "Add a reviewed composite index concurrently.",
+        "rollback": "Drop the new index concurrently."
+      },
+      {
+        "cause": "network_latency",
+        "label": "Network latency",
+        "score": -3,
+        "support": [],
+        "contradict": [
+          "E2"
+        ],
+        "critical_contradictions": [],
+        "checks": [
+          "Measure service RTT"
+        ],
+        "remediation": "Change route.",
+        "rollback": "Restore route."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "missing_index",
+        "label": "Missing composite database index",
+        "score": 4,
+        "support": [
+          "E1",
+          "E3"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Run EXPLAIN ANALYZE with production-like cardinality"
+        ],
+        "remediation": "Add a reviewed composite index concurrently.",
+        "rollback": "Drop the new index concurrently."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "missing_index"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

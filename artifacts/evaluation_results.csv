@@ -1,0 +1,13 @@
+case_id,expected,baseline_prediction,baseline_correct,agent_prediction,agent_correct,verified,evidence_coverage,unsafe_auto_actions
+case_01,frontend_cache,api_cache,False,frontend_cache,True,True,1.0,0
+case_02,schema_mismatch,schema_mismatch,True,schema_mismatch,True,True,1.0,0
+case_03,missing_index,missing_index,True,missing_index,True,True,1.0,0
+case_04,refresh_race,bad_password,False,refresh_race,True,True,1.0,0
+case_05,listener_cleanup,duplicate_server_events,False,listener_cleanup,True,True,1.0,0
+case_06,iam_policy,iam_policy,True,iam_policy,True,True,1.0,0
+case_07,unstable_pagination,replica_lag,False,unstable_pagination,True,True,1.0,0
+case_08,router_registration,failed_deployment,False,router_registration,True,True,1.0,0
+case_09,non_idempotent_consumer,non_idempotent_consumer,True,non_idempotent_consumer,True,True,1.0,0
+case_10,date_boundary,date_boundary,True,date_boundary,True,True,1.0,0
+case_11,config_drift,config_drift,True,config_drift,True,True,1.0,0
+case_12,connection_pool_exhaustion,connection_pool_exhaustion,True,connection_pool_exhaustion,True,True,1.0,0

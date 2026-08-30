@@ -1,0 +1,124 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Each event ID appears twice in component state",
+        "tags": [
+          "duplicate_events",
+          "state"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "The component registers two WebSocket listeners after a development remount",
+        "tags": [
+          "double_listener",
+          "lifecycle"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Server emits each event once",
+        "tags": [
+          "server_single"
+        ],
+        "severity": "critical"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "listener_cleanup",
+        "label": "Missing frontend listener cleanup",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect effect cleanup and listener counts"
+        ],
+        "remediation": "Return a cleanup function and make subscription idempotent.",
+        "rollback": "Disable live updates."
+      },
+      {
+        "cause": "duplicate_server_events",
+        "label": "Server emits duplicate events",
+        "score": -3,
+        "support": [
+          "E1"
+        ],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [
+          "E3"
+        ],
+        "checks": [
+          "Inspect broker offsets"
+        ],
+        "remediation": "Deduplicate server events.",
+        "rollback": "Restore producer."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "listener_cleanup",
+        "label": "Missing frontend listener cleanup",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect effect cleanup and listener counts"
+        ],
+        "remediation": "Return a cleanup function and make subscription idempotent.",
+        "rollback": "Disable live updates."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "listener_cleanup"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

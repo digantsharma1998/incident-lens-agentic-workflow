@@ -1,0 +1,120 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Two refresh requests run concurrently in the browser",
+        "tags": [
+          "concurrent_refresh",
+          "race"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "The second response overwrites a newer token with an invalidated token",
+        "tags": [
+          "token_overwrite",
+          "race"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "A single refresh request always succeeds",
+        "tags": [
+          "single_ok"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "refresh_race",
+        "label": "Token refresh race condition",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Trace refresh request ordering"
+        ],
+        "remediation": "Use a single-flight refresh promise and reject stale responses.",
+        "rollback": "Restore prior auth client."
+      },
+      {
+        "cause": "bad_password",
+        "label": "Invalid user password",
+        "score": -3,
+        "support": [],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [],
+        "checks": [
+          "Test login"
+        ],
+        "remediation": "Reset password.",
+        "rollback": "None."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "refresh_race",
+        "label": "Token refresh race condition",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Trace refresh request ordering"
+        ],
+        "remediation": "Use a single-flight refresh promise and reject stale responses.",
+        "rollback": "Restore prior auth client."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "refresh_race"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

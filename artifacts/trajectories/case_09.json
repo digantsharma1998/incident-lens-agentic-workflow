@@ -1,0 +1,120 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Handler writes to the database before acknowledging",
+        "tags": [
+          "ack_after_write",
+          "delivery"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "Worker restarts between write and acknowledgement",
+        "tags": [
+          "restart_window",
+          "delivery"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Messages are configured for at-least-once delivery",
+        "tags": [
+          "at_least_once"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "non_idempotent_consumer",
+        "label": "Consumer is not idempotent under at-least-once delivery",
+        "score": 6,
+        "support": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Replay one message ID twice in a sandbox"
+        ],
+        "remediation": "Add an idempotency key and transactional inbox record.",
+        "rollback": "Disable the new consumer and replay from checkpoint."
+      },
+      {
+        "cause": "duplicate_publisher",
+        "label": "Publisher sends every message twice",
+        "score": 0,
+        "support": [],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect publish IDs"
+        ],
+        "remediation": "Fix publisher.",
+        "rollback": "Restore publisher."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "non_idempotent_consumer",
+        "label": "Consumer is not idempotent under at-least-once delivery",
+        "score": 6,
+        "support": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Replay one message ID twice in a sandbox"
+        ],
+        "remediation": "Add an idempotency key and transactional inbox record.",
+        "rollback": "Disable the new consumer and replay from checkpoint."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "non_idempotent_consumer"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

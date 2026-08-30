@@ -1,0 +1,119 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Cloud role lacks s3:GetObject for the export prefix",
+        "tags": [
+          "missing_permission",
+          "cloud"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "The application uses local developer credentials outside cloud",
+        "tags": [
+          "local_credentials"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "The object exists at the requested key",
+        "tags": [
+          "object_exists"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "iam_policy",
+        "label": "Cloud IAM policy missing object permission",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Simulate the role policy for the exact ARN"
+        ],
+        "remediation": "Grant least-privilege GetObject access to the export prefix.",
+        "rollback": "Remove the added policy statement."
+      },
+      {
+        "cause": "missing_object",
+        "label": "Object key does not exist",
+        "score": -3,
+        "support": [],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [],
+        "checks": [
+          "List exact key"
+        ],
+        "remediation": "Upload object.",
+        "rollback": "Delete upload."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "iam_policy",
+        "label": "Cloud IAM policy missing object permission",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Simulate the role policy for the exact ARN"
+        ],
+        "remediation": "Grant least-privilege GetObject access to the export prefix.",
+        "rollback": "Remove the added policy statement."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "iam_policy"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

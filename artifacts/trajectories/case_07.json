@@ -1,0 +1,120 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Rows share identical created_at values",
+        "tags": [
+          "timestamp_ties",
+          "pagination"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "Query orders only by created_at",
+        "tags": [
+          "unstable_order",
+          "pagination"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Repeating the request changes boundary rows",
+        "tags": [
+          "boundary_changes"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "unstable_pagination",
+        "label": "Non-deterministic pagination ordering",
+        "score": 6,
+        "support": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Add ID as a tie-breaker and repeat boundaries"
+        ],
+        "remediation": "Use deterministic keyset pagination over created_at and ID.",
+        "rollback": "Restore offset query."
+      },
+      {
+        "cause": "replica_lag",
+        "label": "Read replica lag",
+        "score": 0,
+        "support": [],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Measure replica replay lag"
+        ],
+        "remediation": "Read from primary.",
+        "rollback": "Restore replica."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "unstable_pagination",
+        "label": "Non-deterministic pagination ordering",
+        "score": 6,
+        "support": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Add ID as a tie-breaker and repeat boundaries"
+        ],
+        "remediation": "Use deterministic keyset pagination over created_at and ID.",
+        "rollback": "Restore offset query."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "unstable_pagination"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

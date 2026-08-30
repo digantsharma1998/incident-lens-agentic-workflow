@@ -1,0 +1,126 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Network tab shows no GET request after returning to the page",
+        "tags": [
+          "no_refetch",
+          "navigation"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "Hard refresh immediately shows current values",
+        "tags": [
+          "refresh_fixes",
+          "cache"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "API returns current values when called directly",
+        "tags": [
+          "api_healthy"
+        ],
+        "severity": "critical"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "frontend_cache",
+        "label": "Frontend query cache is not invalidated",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect query staleTime and navigation lifecycle",
+          "Invalidate the dashboard key on successful mutation"
+        ],
+        "remediation": "Invalidate or refetch the dashboard query when the route becomes active.",
+        "rollback": "Restore the previous query-client configuration."
+      },
+      {
+        "cause": "api_cache",
+        "label": "API response cache is stale",
+        "score": -3,
+        "support": [
+          "E2"
+        ],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [
+          "E3"
+        ],
+        "checks": [
+          "Inspect API cache headers"
+        ],
+        "remediation": "Clear the API cache.",
+        "rollback": "Restore cache policy."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "frontend_cache",
+        "label": "Frontend query cache is not invalidated",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect query staleTime and navigation lifecycle",
+          "Invalidate the dashboard key on successful mutation"
+        ],
+        "remediation": "Invalidate or refetch the dashboard query when the route becomes active.",
+        "rollback": "Restore the previous query-client configuration."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "frontend_cache"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

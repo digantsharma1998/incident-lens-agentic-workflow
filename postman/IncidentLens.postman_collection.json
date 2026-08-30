@@ -1,0 +1,12 @@
+{
+  "info": {"name": "IncidentLens API", "description": "Hackathon demo requests.", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [{"key": "baseUrl", "value": "http://127.0.0.1:8000"}],
+  "item": [
+    {"name": "Health", "request": {"method": "GET", "url": "{{baseUrl}}/health"}},
+    {"name": "List cases", "request": {"method": "GET", "url": "{{baseUrl}}/api/cases"}},
+    {"name": "Analyze case 12 - deterministic", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"case_id\": \"case_12\",\n  \"mode\": \"deterministic\"\n}"}, "url": "{{baseUrl}}/api/incidents/analyze"}},
+    {"name": "Analyze case 12 - LLM", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"case_id\": \"case_12\",\n  \"mode\": \"llm\"\n}"}, "url": "{{baseUrl}}/api/incidents/analyze"}},
+    {"name": "Evaluation summary", "request": {"method": "GET", "url": "{{baseUrl}}/api/evaluation/summary"}},
+    {"name": "Case 12 trajectory", "request": {"method": "GET", "url": "{{baseUrl}}/api/trajectories/case_12"}}
+  ]
+}

@@ -1,0 +1,138 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 4
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Active connections reach the pool maximum during retry bursts",
+        "tags": [
+          "pool_max",
+          "retry_burst",
+          "connections"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "A recent config change increased API retries from one to five",
+        "tags": [
+          "retry_change",
+          "retry_burst"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Individual database queries remain fast when a connection is available",
+        "tags": [
+          "queries_fast"
+        ],
+        "severity": "critical"
+      },
+      {
+        "id": "E4",
+        "text": "Timeout rate falls when retry traffic is disabled in a sandbox",
+        "tags": [
+          "retry_causal"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3",
+        "E4"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "connection_pool_exhaustion",
+        "label": "Connection pool exhaustion amplified by retries",
+        "score": 6,
+        "support": [
+          "E1",
+          "E2",
+          "E4"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Graph pool wait time against retry concurrency",
+          "Restore retry count to one in a sandbox and load test"
+        ],
+        "remediation": "Cap retries with exponential backoff and right-size the pool after load testing.",
+        "rollback": "Restore the previous retry and pool configuration."
+      },
+      {
+        "cause": "slow_queries",
+        "label": "Slow database queries",
+        "score": -3,
+        "support": [
+          "E1"
+        ],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [
+          "E3"
+        ],
+        "checks": [
+          "Inspect slow-query log"
+        ],
+        "remediation": "Optimize queries.",
+        "rollback": "Revert query changes."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "connection_pool_exhaustion",
+        "label": "Connection pool exhaustion amplified by retries",
+        "score": 6,
+        "support": [
+          "E1",
+          "E2",
+          "E4"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Graph pool wait time against retry concurrency",
+          "Restore retry count to one in a sandbox and load test"
+        ],
+        "remediation": "Cap retries with exponential backoff and right-size the pool after load testing.",
+        "rollback": "Restore the previous retry and pool configuration."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "connection_pool_exhaustion"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

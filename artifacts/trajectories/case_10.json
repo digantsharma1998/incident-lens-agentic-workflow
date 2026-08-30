@@ -1,0 +1,120 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Frontend sends an end date at 00:00 local time",
+        "tags": [
+          "midnight_end",
+          "timezone"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "Backend applies created_at less than end timestamp",
+        "tags": [
+          "exclusive_end",
+          "filter"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Records before midnight are included",
+        "tags": [
+          "prior_included"
+        ],
+        "severity": "info"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "date_boundary",
+        "label": "Incorrect exclusive date boundary",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Test inclusive user date as next-day exclusive UTC bound"
+        ],
+        "remediation": "Convert the selected final day to a next-day exclusive UTC boundary.",
+        "rollback": "Restore previous filter conversion."
+      },
+      {
+        "cause": "deleted_records",
+        "label": "Records were deleted",
+        "score": -3,
+        "support": [],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [],
+        "checks": [
+          "Inspect audit log"
+        ],
+        "remediation": "Restore records.",
+        "rollback": "None."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "date_boundary",
+        "label": "Incorrect exclusive date boundary",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Test inclusive user date as next-day exclusive UTC bound"
+        ],
+        "remediation": "Convert the selected final day to a next-day exclusive UTC boundary.",
+        "rollback": "Restore previous filter conversion."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "date_boundary"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]

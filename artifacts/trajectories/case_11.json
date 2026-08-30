@@ -1,0 +1,125 @@
+[
+  {
+    "agent": "evidence_agent",
+    "instruction": "Normalize observations and assign stable IDs; do not diagnose.",
+    "input": {
+      "observation_count": 3
+    },
+    "output": [
+      {
+        "id": "E1",
+        "text": "Two pods have different flag configuration versions",
+        "tags": [
+          "config_drift",
+          "pods"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E2",
+        "text": "Requests alternate between old and new behavior",
+        "tags": [
+          "alternating",
+          "pods"
+        ],
+        "severity": "info"
+      },
+      {
+        "id": "E3",
+        "text": "Application code hash is identical on all pods",
+        "tags": [
+          "same_code"
+        ],
+        "severity": "critical"
+      }
+    ]
+  },
+  {
+    "agent": "diagnosis_agent",
+    "instruction": "Rank every candidate using support and contradictions; cite evidence IDs.",
+    "input": {
+      "evidence_ids": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "verifier_critique": null
+    },
+    "output": [
+      {
+        "cause": "config_drift",
+        "label": "Runtime configuration drift across pods",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Compare resolved configuration fingerprints per pod"
+        ],
+        "remediation": "Roll pods with one immutable configuration version.",
+        "rollback": "Roll back to the prior consistent configuration."
+      },
+      {
+        "cause": "mixed_deployment",
+        "label": "Different application versions are deployed",
+        "score": -1,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [
+          "E3"
+        ],
+        "critical_contradictions": [
+          "E3"
+        ],
+        "checks": [
+          "Compare image digests"
+        ],
+        "remediation": "Redeploy one version.",
+        "rollback": "Restore prior image."
+      }
+    ]
+  },
+  {
+    "agent": "verification_agent",
+    "instruction": "Try to falsify the leader. Reject unsupported or contradicted diagnoses.",
+    "input": {
+      "leader": {
+        "cause": "config_drift",
+        "label": "Runtime configuration drift across pods",
+        "score": 4,
+        "support": [
+          "E1",
+          "E2"
+        ],
+        "contradict": [],
+        "critical_contradictions": [],
+        "checks": [
+          "Compare resolved configuration fingerprints per pod"
+        ],
+        "remediation": "Roll pods with one immutable configuration version.",
+        "rollback": "Roll back to the prior consistent configuration."
+      }
+    },
+    "output": {
+      "passed": true,
+      "critique": "pass"
+    }
+  },
+  {
+    "agent": "report_agent",
+    "instruction": "Create a cited report and gate all production changes on human approval.",
+    "input": {
+      "verified": true,
+      "leader": "config_drift"
+    },
+    "output": {
+      "report_sections": 6,
+      "human_approval_required": true
+    }
+  }
+]
